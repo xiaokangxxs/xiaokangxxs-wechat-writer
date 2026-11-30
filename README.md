@@ -26,6 +26,10 @@ npx skills add xiaokangxxs/xiaokangxxs-wechat-writer
 
 ---
 
+## 想做 3D 贴图？
+
+做竖版立体卡片、主题配图和可直接复制的标题与短配文，请看独立的 [小康新鲜事儿 · 3D 立体贴图 Skill](skills/xiaokangxxs-wechat-3d-post/)。长篇公众号文章继续使用本仓库的 Writer 主流程。
+
 ## 效果预览
 
 > **v1.3.3 最新手绘图片**：全部 README 主视觉和文章预览已替换为新版手绘风生成图片，不再沿用旧矢量人物占位图；正式发布前仍需检查生成文字与品牌 Logo。
