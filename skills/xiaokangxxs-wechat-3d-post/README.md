@@ -1,26 +1,19 @@
-# 小康新鲜事儿 · 3D 立体贴图 Skill
+# 小康新鲜事儿 · 3D 贴图 Skill
 
-给微信公众号做一组可以手动发布的 3D 卡片贴图，包含封面、按需生成的配图、推荐标题和可直接复制的短配文。适合 AI 实验、小工具、开源作品和开发见闻。默认是「小康新鲜事儿 / 新鲜实验室」的蓝白立体卡片，其他创作者也可使用自己的品牌。
+把当期贴图素材做成一张 V5「折角开窗」封面 PNG、一条发布标题、一段可直接复制的短正文。固定 3D 小康仔和折角卡面，每期换主题与描述，不会自动发布。
 
-<p align="center"><img src="assets/examples/issue-01.webp" alt="新鲜实验室第 01 期：照片变成 3D 玩偶，蓝色厚边卡片样例" width="380"></p>
+![第 01 期封面](assets/examples/issue-01.webp)
 
-## 安装与调用
+## 怎么用
 
-在 GitHub 仓库选择 **Code → Download ZIP** 后解压，将其中的 `skills/xiaokangxxs-wechat-3d-post` 文件夹复制到目标项目的 `.agents/skills/` 里。从该项目目录打开 Codex，即可使用下面的示例调用。保留 `SKILL.md`、`references/` 和 `assets/` 的相对位置。
+把整个 `xiaokangxxs-wechat-3d-post` 目录装入你的 Agent Skills 目录（Codex 可用 `$CODEX_HOME/skills/`，未设置时一般是 `~/.codex/skills/`），不要只复制 `SKILL.md`。安装后可以这样说：
 
-> 使用其他支持 Agent Skills 的工具时，把整个目录放到该工具识别的技能目录，再显式调用。出图需要可用的图像工具；不包含图像模型、付费密钥、微信授权或自动发布。
+> 用 xiaokangxxs-wechat-3d-post 帮我做一期贴图。这次分享我的离线简历编辑器，素材是这三张截图。帮我出封面、发布标题和正文，内页直接沿用原图。
 
-示例调用：
+[浏览器离线模板](assets/cover-editor.html)可以单独保存，在电脑上离线打开，改主题和一句描述，点击“导出 PNG”。如果在 GitHub 文件页，使用 Download raw file 下载 HTML，而不是复制预览页面。想在终端出同款封面，看 [渲染说明](references/rendering.md)。
 
-> 用 $xiaokangxxs-wechat-3d-post 做新鲜实验室下一期。主题是我做的小程序待办提醒，沿用上一张蓝边立体卡。给我一张封面、两张配图、推荐标题和发布配文；提醒截图是演示数据。
+- [Skill 入口](SKILL.md)
+- [发布文案规范](references/editorial.md)
+- [第 01 期成稿和海报](references/issue-01.md)
 
-- [Skill 主流程](SKILL.md)
-- [视觉规范与提示词](references/visual-direction.md)
-- [标题与配文规则](references/editorial.md)
-- [第 01 期：照片变成 3D 玩偶](references/issue-01.md)
-
-示例仅用于展示版式，不表示品牌标识、人设资产或第三方内容可供任意人使用。
-
-## English
-
-A reusable Agent Skill for 4:5 portrait WeChat Official Account image posts. It produces a physical pop-up card cover, optional companion visuals, one ready-to-paste headline, and a short caption. It does not publish or schedule posts. Use your own brand assets when adapting the workflow.
+版本：1.1.0。这里是独立子 Skill，不改变 Writer 的长文使用流程。小康新鲜事儿的品牌标识和角色不是可自由替换、挪用的通用素材；他人使用应自行提供有权使用的品牌与底图。
