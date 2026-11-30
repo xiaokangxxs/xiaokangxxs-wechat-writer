@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
-"""Render the bundled 4:5 3D cover with local fonts, without a browser or network."""
+"""Add exact V5 cover typography to the fixed art or a pre-edited local art base."""
 import argparse
 import base64
 from io import BytesIO
 from pathlib import Path
 import os
 import re
+import sys
 
 try:
-    from PIL import Image, ImageDraw, ImageFont
+    from PIL import Image, ImageDraw, ImageFont, ImageOps
 except ImportError:
     raise SystemExit("This renderer needs Pillow. Or use assets/cover-editor.html offline.")
 
 ROOT = Path(__file__).resolve().parents[1]
+SIZE = (1122, 1402)
 DEFAULTS = [
     ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
      "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", 2),
@@ -27,6 +29,36 @@ def asset(source, name):
     if not content:
         raise ValueError(f"Missing bundled image: {name}")
     return Image.open(BytesIO(base64.b64decode(content[1], validate=True))).convert("RGBA")
+
+
+def cover_art(source, args, parser):
+    if not args.art:
+        print("提示：离线底图使用固定手势，仅更换文字；未定制当期手势。", file=sys.stderr)
+        canvas = asset(source, "art")
+        if canvas.size != SIZE:
+            raise ValueError("The bundled art does not match the 1122 × 1402 template")
+        return canvas
+    if args.art.resolve() == args.output.resolve():
+        parser.error("--art and --output must be different files")
+    try:
+        with Image.open(args.art, formats=("PNG", "WEBP", "JPEG")) as image:
+            if getattr(image, "n_frames", 1) != 1:
+                parser.error("--art must be a static image, not an animation")
+            w, h = image.size
+            if max(w, h) > 8192:
+                parser.error("--art must be at most 8192 pixels on either edge")
+            # Read display orientation before checking the 4:5 geometry.
+            image = ImageOps.exif_transpose(image)
+            w, h = image.size
+            if w < 800 or h < 1000 or abs(w / h - 0.8) > 0.004:
+                parser.error("--art must be portrait 4:5 (minimum 800 × 1000 pixels)")
+            if image.mode not in ("RGB", "RGBA"):
+                image = image.convert("RGBA")
+            if image.mode == "RGBA" and image.getchannel("A").getextrema() != (255, 255):
+                parser.error("--art must be opaque; composite it onto its final background first")
+            return image.convert("RGBA").resize(SIZE, Image.Resampling.LANCZOS)
+    except (OSError, ValueError, Image.DecompressionBombError) as exc:
+        parser.error(f"Cannot read --art as a static PNG, WebP, or JPEG: {exc}")
 
 
 def font_pair(args, parser):
@@ -55,9 +87,7 @@ def render(args, parser):
         parser.error("--output must end in .png")
     normal, bold, index = font_pair(args, parser)
     source = (ROOT / "assets/cover-editor.html").read_text(encoding="utf-8")
-    canvas = asset(source, "art")
-    if canvas.size != (1122, 1402):
-        raise ValueError("The bundled art does not match the 1122 × 1402 template")
+    canvas = cover_art(source, args, parser)
     mark = asset(source, "raw").crop((268, 275, 992, 970)).resize((31, 30), Image.Resampling.LANCZOS)
     emblem = Image.new("RGBA", mark.size, "#E8F2FF")
     emblem.putalpha(mark.getchannel("A"))
@@ -93,10 +123,28 @@ def render(args, parser):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--topic", required=True)
-    p.add_argument("--description", required=True)
-    p.add_argument("--output", type=Path, required=True)
+    p.add_argument("--topic")
+    p.add_argument("--description")
+    p.add_argument("--output", type=Path)
+    p.add_argument("--extract-base", type=Path, help="Export the exact bundled blank V5 art as PNG, without adding text")
+    p.add_argument("--art", type=Path, help="Optional pre-edited blank V5 art; static opaque 4:5 PNG/WebP/JPEG")
     p.add_argument("--font", type=Path, help="Path to a CJK regular font")
     p.add_argument("--bold-font", type=Path, help="Path to a CJK bold font")
     p.add_argument("--font-index", type=int, default=0, help="Font face index for a supplied TTC")
-    render(p.parse_args(), p)
+    args = p.parse_args()
+    if args.extract_base:
+        if any(x is not None for x in (args.art, args.topic, args.description, args.output)):
+            p.error("--extract-base cannot be combined with --art, --topic, --description or --output")
+        if args.extract_base.suffix.lower() != ".png":
+            p.error("--extract-base must end in .png")
+        source = (ROOT / "assets/cover-editor.html").read_text(encoding="utf-8")
+        base = asset(source, "art")
+        if base.size != SIZE:
+            raise ValueError("The bundled art does not match the 1122 × 1402 template")
+        args.extract_base.parent.mkdir(parents=True, exist_ok=True)
+        base.save(args.extract_base, "PNG", optimize=True)
+        print(args.extract_base)
+    else:
+        if not all(x is not None for x in (args.topic, args.description, args.output)):
+            p.error("--topic, --description and --output are required unless extracting the base")
+        render(args, p)
